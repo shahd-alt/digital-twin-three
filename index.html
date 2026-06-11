@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>可视化数字孪生-数字管理系统</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.184.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.184.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html, body { width: 100%; height: 100%; overflow: hidden; background: #0a0e1a; }
+        #app { width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <header class="header">
+            <div class="header-left">
+                <div class="logo">
+                    <svg class="logo-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+                    </svg>
+                    <span class="title">可视化数字孪生-数字管理系统</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div class="time-display">
+                    <span id="current-time">2024-01-15 14:30:00</span>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <aside class="left-panel">
+                <div class="panel-section">
+                    <button class="nav-btn active" data-view="3d">
+                        <span class="btn-icon">3D</span>
+                        <span class="btn-text">3D模式</span>
+                    </button>
+                    <button class="nav-btn" data-view="2d">
+                        <span class="btn-icon">2D</span>
+                        <span class="btn-text">2D模式</span>
+                    </button>
+                </div>
+
+                <div class="panel-section">
+                    <button class="nav-btn" data-view="control">
+                        <span class="btn-icon">⚙</span>
+                        <span class="btn-text">控制系统</span>
+                    </button>
+                </div>
+
+                <div class="panel-section">
+                    <button id="roam-btn" class="nav-btn">
+                        <span class="btn-icon">🎥</span>
+                        <span class="btn-text">开始漫游</span>
+                    </button>
+                    <button id="daynight-btn" class="nav-btn" title="切换到夜晚模式">
+                        <span class="btn-icon">🌙</span>
+                        <span class="btn-text">日夜切换</span>
+                    </button>
+                </div>
+
+                <div class="panel-section stats-section">
+                    <div class="section-title">工厂概览</div>
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-num" id="total-devices">0</div>
+                            <div class="stat-name">设备总数</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-num" id="online-devices">0</div>
+                            <div class="stat-name">当前在线</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-num" id="online-rate">0%</div>
+                            <div class="stat-name">设备在线率</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-num" id="alarm-count">0</div>
+                            <div class="stat-name">当前告警</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section alarm-section">
+                    <div class="section-title">实时告警</div>
+                    <div class="alarm-list" id="alarm-list">
+                        <div class="alarm-item">
+                            <span class="alarm-time">--:--</span>
+                            <span class="alarm-building">--</span>
+                            <span class="alarm-device">--</span>
+                            <span class="alarm-content">暂无告警</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section pie-section">
+                    <div class="section-title">设备状态</div>
+                    <div class="pie-chart-container">
+                        <svg id="status-pie" viewBox="0 0 100 100">
+                            <circle cx="50" cy="50" r="40" fill="none" stroke="#1a2a4a" stroke-width="12"/>
+                        </svg>
+                        <div class="pie-legend">
+                            <div class="legend-item"><span class="legend-color" style="background: #00ff88;"></span><span>运行中</span></div>
+                            <div class="legend-item"><span class="legend-color" style="background: #00d4ff;"></span><span>待机</span></div>
+                            <div class="legend-item"><span class="legend-color" style="background: #ffaa00;"></span><span>预警</span></div>
+                            <div class="legend-item"><span class="legend-color" style="background: #ff4444;"></span><span>故障</span></div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <section class="center-panel">
+                <div id="scene-container" class="scene-container"></div>
+                <div class="scene-overlay">
+                    <div class="stats-card">
+                        <div class="stat-item">
+                            <span class="stat-value">12</span>
+                            <span class="stat-label">建筑数量</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">45,000</span>
+                            <span class="stat-label">总面积(m²)</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">2,800</span>
+                            <span class="stat-label">设备总数</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-value">99.8%</span>
+                            <span class="stat-label">设备在线率</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="right-panel">
+                <div class="panel-card">
+                    <div class="card-header">
+                        <span class="card-title">今日生产总览</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="ring-chart-grid">
+                            <div class="ring-item">
+                                <svg class="ring-chart" viewBox="0 0 80 80">
+                                    <circle cx="40" cy="40" r="32" fill="none" stroke="#1a2a4a" stroke-width="6"/>
+                                    <circle id="ring-output" cx="40" cy="40" r="32" fill="none" stroke="#00d4ff" stroke-width="6" stroke-linecap="round"/>
+                                </svg>
+                                <div class="ring-label">
+                                    <span class="ring-value" id="output-value">0</span>
+                                    <span class="ring-name">产量达成</span>
+                                </div>
+                            </div>
+                            <div class="ring-item">
+                                <svg class="ring-chart" viewBox="0 0 80 80">
+                                    <circle cx="40" cy="40" r="32" fill="none" stroke="#1a2a4a" stroke-width="6"/>
+                                    <circle id="ring-yield" cx="40" cy="40" r="32" fill="none" stroke="#00ff88" stroke-width="6" stroke-linecap="round"/>
+                                </svg>
+                                <div class="ring-label">
+                                    <span class="ring-value" id="yield-value">0%</span>
+                                    <span class="ring-name">良品率</span>
+                                </div>
+                            </div>
+                            <div class="ring-item">
+                                <svg class="ring-chart" viewBox="0 0 80 80">
+                                    <circle cx="40" cy="40" r="32" fill="none" stroke="#1a2a4a" stroke-width="6"/>
+                                    <circle id="ring-oee" cx="40" cy="40" r="32" fill="none" stroke="#ffaa00" stroke-width="6" stroke-linecap="round"/>
+                                </svg>
+                                <div class="ring-label">
+                                    <span class="ring-value" id="oee-value">0%</span>
+                                    <span class="ring-name">OEE</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="card-header">
+                        <span class="card-title">能耗实时趋势</span>
+                        <span class="card-value" id="current-power">0 <span class="unit">kW</span></span>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container">
+                            <canvas id="power-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="card-header">
+                        <span class="card-title">建筑能耗排名</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="bar-chart-container" id="energy-bar-chart">
+                            <div class="bar-item">
+                                <span class="bar-label">P1冲压焊接车间</span>
+                                <div class="bar-track">
+                                    <div class="bar-fill" style="width: 85%; background: #ffaa00;"></div>
+                                </div>
+                                <span class="bar-value">450 kW</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-card">
+                    <div class="card-header">
+                        <span class="card-title">介质用量统计</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="media-table">
+                            <div class="table-row header-row">
+                                <span>介质</span>
+                                <span>用量</span>
+                            </div>
+                            <div class="table-row">
+                                <span>水</span>
+                                <span>16205</span>
+                            </div>
+                            <div class="table-row">
+                                <span>石灰</span>
+                                <span>8600</span>
+                            </div>
+                            <div class="table-row">
+                                <span>粉煤灰</span>
+                                <span>8600</span>
+                            </div>
+                            <div class="table-row">
+                                <span>重油</span>
+                                <span>4205</span>
+                            </div>
+                            <div class="table-row">
+                                <span>轻柴油</span>
+                                <span>6901</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>
